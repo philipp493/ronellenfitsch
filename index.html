@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KFZ Werkstatt Ronellenfitsch – Balzfeld</title>
+  <meta name="description" content="KFZ Meisterbetrieb Ronellenfitsch in Balzfeld. Inspektion, Reparatur, Reifenwechsel und mehr. Ihr zuverlässiger Werkstatt-Partner.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syncopate', 'sans-serif'],
+            mono: ['Space Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+              600: '#475569',
+            },
+            brand: {
+              red: '#DC2626',
+              'red-dark': '#B91C1C',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --primary: #1E293B;
+      --secondary: #334155;
+      --cta: #DC2626;
+      --bg: #F8FAFC;
+      --text: #0F172A;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Space Mono', monospace;
+      background-color: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ─── Shader hero background ─── */
+    .hero-bg {
+      background-color: #0F172A;
+      position: relative;
+    }
+
+    /* ─── WebGL canvas fills hero ─── */
+    #shader-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* ─── Overlay so text stays readable ─── */
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(15,23,42,0.45) 0%,
+        rgba(15,23,42,0.25) 50%,
+        rgba(15,23,42,0.55) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* ─── Scroll reveal ─── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+    .reveal-delay-6 { transition-delay: 0.6s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+
+    /* ─── Scroll indicator bounce ─── */
+    @keyframes bounce-down {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(8px); }
+    }
+    .bounce-down { animation: bounce-down 1.6s ease-in-out infinite; }
+
+    /* ─── Nav link underline ─── */
+    .nav-link {
+      position: relative;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0;
+      width: 0; height: 2px;
+      background: #DC2626;
+      transition: width 0.25s ease;
+    }
+    .nav-link:hover::after { width: 100%; }
+
+    /* ─── Service card ─── */
+    .service-card {
+      border: 1px solid #E2E8F0;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .service-card:hover {
+      border-color: #DC2626;
+      box-shadow: 0 8px 32px rgba(220,38,38,0.12);
+      transform: translateY(-4px);
+    }
+
+    /* ─── Stats number ─── */
+    .stat-number {
+      font-family: 'Syncopate', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      color: #DC2626;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* ─── Hamburger ─── */
+    #mobile-menu { display: none; }
+    #mobile-menu.open { display: flex; }
+
+    /* ─── Map frame ─── */
+    .map-frame {
+      border: 2px solid #334155;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    /* ─── Form input ─── */
+    .form-input {
+      background: #1E293B;
+      border: 1px solid #334155;
+      color: #F8FAFC;
+      font-family: 'Space Mono', monospace;
+      transition: border-color 0.2s ease;
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: #DC2626;
+    }
+    .form-input::placeholder { color: #64748B; }
+
+    /* ─── Red accent line ─── */
+    .section-line {
+      display: inline-block;
+      width: 48px;
+      height: 3px;
+      background: #DC2626;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ─── Parallax hint ─── */
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-content { will-change: transform; }
+    }
+  </style>
+</head>
+<body class="font-mono">
+
+  <!-- ══════════════════════════════════════════
+       NAVIGATION
+  ══════════════════════════════════════════ -->
+  <nav class="fixed top-4 left-4 right-4 z-50" aria-label="Hauptnavigation">
+    <div class="bg-navy-800/95 backdrop-blur-md border border-navy-700 rounded-sm px-6 py-4 flex items-center justify-between max-w-7xl mx-auto" style="background:#1E293BF5;">
+      <!-- Logo -->
+      <a href="#hero" class="font-display font-bold text-white tracking-widest text-sm md:text-base hover:text-red-500 transition-colors duration-200 cursor-pointer" style="font-family:'Syncopate',sans-serif;letter-spacing:0.15em;">
+        RONELLENFITSCH
+      </a>
+
+      <!-- Desktop links -->
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#leistungen" class="nav-link text-slate-300 hover:text-white text-sm tracking-wider transition-colors duration-200 cursor-pointer">LEISTUNGEN</a>
+        <a href="#ueber-uns" class="nav-link text-slate-300 hover:text-white text-sm tracking-wider transition-colors duration-200 cursor-pointer">ÜBER UNS</a>
+        <a href="#kontakt" class="nav-link text-slate-300 hover:text-white text-sm tracking-wider transition-colors duration-200 cursor-pointer">KONTAKT</a>
+        <a href="#kontakt" class="bg-red-600 hover:bg-red-700 text-white text-sm tracking-wider px-5 py-2.5 transition-colors duration-200 cursor-pointer" style="background:#DC2626;">
+          TERMIN ANFRAGEN
+        </a>
+      </div>
+
+      <!-- Hamburger -->
+      <button id="hamburger" class="md:hidden flex flex-col gap-1.5 cursor-pointer p-2" aria-label="Menü öffnen" aria-expanded="false" aria-controls="mobile-menu">
+        <span class="block w-6 h-0.5 bg-white transition-all duration-300" id="bar1"></span>
+        <span class="block w-6 h-0.5 bg-white transition-all duration-300" id="bar2"></span>
+        <span class="block w-6 h-0.5 bg-white transition-all duration-300" id="bar3"></span>
+      </button>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="flex-col mt-2 bg-navy-800 border border-navy-700 rounded-sm px-6 py-4 gap-4 max-w-7xl mx-auto" style="background:#1E293B;">
+      <a href="#leistungen" class="text-slate-300 hover:text-white text-sm tracking-wider py-2 transition-colors duration-200 cursor-pointer mobile-link">LEISTUNGEN</a>
+      <a href="#ueber-uns" class="text-slate-300 hover:text-white text-sm tracking-wider py-2 transition-colors duration-200 cursor-pointer mobile-link">ÜBER UNS</a>
+      <a href="#kontakt" class="text-slate-300 hover:text-white text-sm tracking-wider py-2 transition-colors duration-200 cursor-pointer mobile-link">KONTAKT</a>
+      <a href="#kontakt" class="bg-red-600 text-white text-sm tracking-wider px-5 py-3 text-center transition-colors duration-200 cursor-pointer mobile-link" style="background:#DC2626;">TERMIN ANFRAGEN</a>
+    </div>
+  </nav>
+
+
+  <!-- ══════════════════════════════════════════
+       HERO
+  ══════════════════════════════════════════ -->
+  <section id="hero" class="hero-bg relative min-h-screen flex items-center justify-center overflow-hidden">
+    <!-- WebGL shader canvas -->
+    <canvas id="shader-canvas" aria-hidden="true"></canvas>
+    <!-- Overlay for text legibility -->
+    <div class="hero-overlay" aria-hidden="true"></div>
+
+    <div class="hero-content relative z-10 text-center px-4 sm:px-6 max-w-5xl mx-auto pt-24 pb-16">
+      <!-- Eyebrow -->
+      <div class="reveal flex items-center justify-center gap-3 mb-8">
+        <div class="h-px w-12" style="background:#DC2626;"></div>
+        <span class="text-red-500 text-xs tracking-widest uppercase" style="color:#DC2626;font-family:'Space Mono',monospace;">KFZ Meisterbetrieb · Balzfeld</span>
+        <div class="h-px w-12" style="background:#DC2626;"></div>
+      </div>
+
+      <!-- Main headline -->
+      <h1 class="reveal reveal-delay-1 text-white font-bold mb-6 leading-none" style="font-family:'Syncopate',sans-serif;font-size:clamp(2rem,6vw,5rem);letter-spacing:0.05em;">
+        IHRE WERKSTATT<br>
+        <span style="color:#DC2626;">IN BALZFELD</span>
+      </h1>
+
+      <!-- Sub -->
+      <p class="reveal reveal-delay-2 text-slate-300 mb-10 leading-relaxed mx-auto" style="font-family:'Space Mono',monospace;font-size:clamp(0.85rem,2vw,1rem);max-width:560px;line-height:1.9;">
+        Qualität, Zuverlässigkeit und persönlicher Service.<br>
+        Alle Marken – ein Ansprechpartner.
+      </p>
+
+      <!-- CTAs -->
+      <div class="reveal reveal-delay-3 flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="#kontakt" class="px-8 py-4 text-white text-sm tracking-widest font-bold transition-all duration-200 cursor-pointer hover:brightness-110" style="background:#DC2626;font-family:'Syncopate',sans-serif;">
+          TERMIN VEREINBAREN
+        </a>
+        <a href="#leistungen" class="px-8 py-4 text-white text-sm tracking-widest transition-all duration-200 cursor-pointer hover:bg-white hover:text-navy-900" style="border:1px solid rgba(255,255,255,0.3);font-family:'Syncopate',sans-serif;">
+          LEISTUNGEN
+        </a>
+      </div>
+
+      <!-- Trust badges -->
+      <div class="reveal reveal-delay-4 flex flex-wrap justify-center gap-6 mt-12">
+        <div class="flex items-center gap-2 text-slate-400 text-xs tracking-wider">
+          <svg class="w-4 h-4 text-red-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#DC2626;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Meisterbetrieb
+        </div>
+        <div class="flex items-center gap-2 text-slate-400 text-xs tracking-wider">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#DC2626;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Alle Fahrzeugmarken
+        </div>
+        <div class="flex items-center gap-2 text-slate-400 text-xs tracking-wider">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#DC2626;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          TÜV &amp; HU Partner
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 bounce-down" aria-hidden="true">
+      <svg class="w-6 h-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+      </svg>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════
+       LEISTUNGEN
+  ══════════════════════════════════════════ -->
+  <section id="leistungen" class="py-24 px-4 sm:px-6" style="background:#F8FAFC;">
+    <div class="max-w-6xl mx-auto">
+      <!-- Header -->
+      <div class="reveal mb-16">
+        <div class="section-line"></div>
+        <h2 class="font-bold text-navy-900 mb-4" style="font-family:'Syncopate',sans-serif;font-size:clamp(1.5rem,4vw,2.5rem);color:#0F172A;letter-spacing:0.05em;">
+          UNSERE LEISTUNGEN
+        </h2>
+        <p class="text-slate-600 max-w-xl" style="line-height:1.9;">
+          Von der Routineinspektion bis zur komplexen Reparatur –<br>
+          wir kümmern uns um Ihr Fahrzeug.
+        </p>
+      </div>
+
+      <!-- Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <!-- Inspektion -->
+        <div class="service-card reveal reveal-delay-1 bg-white p-8 cursor-default">
+          <div class="w-12 h-12 mb-6 flex items-center justify-center rounded-sm" style="background:#FEF2F2;">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+            </svg>
+          </div>
+          <h3 class="font-bold text-navy-900 mb-3 tracking-wide" style="font-family:'Syncopate',sans-serif;font-size:0.85rem;color:#0F172A;">INSPEKTION &amp; HU</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Hauptuntersuchung, Abgasuntersuchung und vollständige Fahrzeuginspektion nach Herstellervorgabe.</p>
+        </div>
+
+        <!-- Öl -->
+        <div class="service-card reveal reveal-delay-2 bg-white p-8 cursor-default">
+          <div class="w-12 h-12 mb-6 flex items-center justify-center rounded-sm" style="background:#FEF2F2;">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+            </svg>
+          </div>
+          <h3 class="font-bold text-navy-900 mb-3 tracking-wide" style="font-family:'Syncopate',sans-serif;font-size:0.85rem;color:#0F172A;">ÖLWECHSEL &amp; SERVICE</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Motorölwechsel, Filterwechsel und alle anfallenden Servicearbeiten schnell und zuverlässig.</p>
+        </div>
+
+        <!-- Bremsen -->
+        <div class="service-card reveal reveal-delay-3 bg-white p-8 cursor-default">
+          <div class="w-12 h-12 mb-6 flex items-center justify-center rounded-sm" style="background:#FEF2F2;">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="4"/>
+              <path stroke-linecap="round" d="M12 3v2M12 19v2M3 12h2M19 12h2"/>
+            </svg>
+          </div>
+          <h3 class="font-bold text-navy-900 mb-3 tracking-wide" style="font-family:'Syncopate',sans-serif;font-size:0.85rem;color:#0F172A;">BREMSEN &amp; FAHRWERK</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Bremsbeläge, Bremsscheiben, Stoßdämpfer und komplette Fahrwerksvermessung für maximale Sicherheit.</p>
+        </div>
+
+        <!-- Reifen -->
+        <div class="service-card reveal reveal-delay-4 bg-white p-8 cursor-default">
+          <div class="w-12 h-12 mb-6 flex items-center justify-center rounded-sm" style="background:#FEF2F2;">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path stroke-linecap="round" d="M12 3v3M12 18v3M3 12h3M18 12h3M5.636 5.636l2.121 2.121M16.243 16.243l2.121 2.121M16.243 7.757l-2.121 2.121M7.757 16.243l-2.121 2.121"/>
+            </svg>
+          </div>
+          <h3 class="font-bold text-navy-900 mb-3 tracking-wide" style="font-family:'Syncopate',sans-serif;font-size:0.85rem;color:#0F172A;">REIFENWECHSEL</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Sommer-/Winterreifenwechsel, Einlagerung, Auswuchten und Reifendrucküberwachung.</p>
+        </div>
+
+        <!-- Klimaanlage -->
+        <div class="service-card reveal reveal-delay-5 bg-white p-8 cursor-default">
+          <div class="w-12 h-12 mb-6 flex items-center justify-center rounded-sm" style="background:#FEF2F2;">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18M5.636 5.636l12.728 12.728M18.364 5.636L5.636 18.364"/>
+            </svg>
+          </div>
+          <h3 class="font-bold text-navy-900 mb-3 tracking-wide" style="font-family:'Syncopate',sans-serif;font-size:0.85rem;color:#0F172A;">KLIMAANLAGE</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Klimaanlagenservice, Kältemittel-Befüllung, Desinfektion und Dichtigkeitsprüfung.</p>
+        </div>
+
+        <!-- Karosserie -->
+        <div class="service-card reveal reveal-delay-6 bg-white p-8 cursor-default">
+          <div class="w-12 h-12 mb-6 flex items-center justify-center rounded-sm" style="background:#FEF2F2;">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+            </svg>
+          </div>
+          <h3 class="font-bold text-navy-900 mb-3 tracking-wide" style="font-family:'Syncopate',sans-serif;font-size:0.85rem;color:#0F172A;">KAROSSERIE &amp; LACK</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Unfallinstandsetzung, Dellen, Kratzer und Lackarbeiten – professionell und farbgenau.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════
+       ÜBER UNS
+  ══════════════════════════════════════════ -->
+  <section id="ueber-uns" class="py-24 px-4 sm:px-6" style="background:#1E293B;">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+        <!-- Text -->
+        <div>
+          <div class="reveal">
+            <div class="section-line"></div>
+            <h2 class="font-bold text-white mb-6" style="font-family:'Syncopate',sans-serif;font-size:clamp(1.5rem,4vw,2.5rem);letter-spacing:0.05em;">
+              ÜBER UNS
+            </h2>
+          </div>
+          <p class="reveal reveal-delay-1 text-slate-300 mb-6 leading-relaxed" style="line-height:1.9;font-size:0.95rem;">
+            Die KFZ Werkstatt Ronellenfitsch ist ein inhabergeführter Meisterbetrieb im Herzen von Balzfeld. Seit Jahrzehnten stehen wir unseren Kunden mit Fachkompetenz, Ehrlichkeit und persönlichem Engagement zur Seite.
+          </p>
+          <p class="reveal reveal-delay-2 text-slate-300 mb-10 leading-relaxed" style="line-height:1.9;font-size:0.95rem;">
+            Ob kleine Inspektion oder große Reparatur – wir behandeln jedes Fahrzeug mit der gleichen Sorgfalt. Alle gängigen Marken, modernste Diagnoseausrüstung und transparente Beratung zeichnen uns aus.
+          </p>
+
+          <!-- Trust list -->
+          <ul class="reveal reveal-delay-3 space-y-3">
+            <li class="flex items-start gap-3 text-slate-300 text-sm">
+              <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+              Staatlich geprüfter KFZ-Meisterbetrieb
+            </li>
+            <li class="flex items-start gap-3 text-slate-300 text-sm">
+              <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+              Alle Fahrzeugmarken und Modelle
+            </li>
+            <li class="flex items-start gap-3 text-slate-300 text-sm">
+              <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+              Modernste Diagnose- und Prüftechnik
+            </li>
+            <li class="flex items-start gap-3 text-slate-300 text-sm">
+              <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+              Persönliche Beratung ohne versteckte Kosten
+            </li>
+          </ul>
+        </div>
+
+        <!-- Stats visual -->
+        <div class="reveal reveal-delay-2">
+          <div class="grid grid-cols-2 gap-6">
+            <div class="p-8 border border-navy-600 rounded-sm" style="border-color:#334155;background:#0F172A;">
+              <div class="stat-number">25+</div>
+              <p class="text-slate-400 text-xs mt-3 tracking-wider uppercase">Jahre Erfahrung</p>
+            </div>
+            <div class="p-8 border border-navy-600 rounded-sm" style="border-color:#334155;background:#0F172A;">
+              <div class="stat-number">100%</div>
+              <p class="text-slate-400 text-xs mt-3 tracking-wider uppercase">Alle Marken</p>
+            </div>
+            <div class="p-8 border rounded-sm" style="border-color:#DC2626;background:#0F172A;">
+              <div class="stat-number">TÜV</div>
+              <p class="text-slate-400 text-xs mt-3 tracking-wider uppercase">Anerkannte Stelle</p>
+            </div>
+            <div class="p-8 border border-navy-600 rounded-sm" style="border-color:#334155;background:#0F172A;">
+              <div class="stat-number">1×</div>
+              <p class="text-slate-400 text-xs mt-3 tracking-wider uppercase">Ansprechpartner</p>
+            </div>
+          </div>
+
+          <!-- Decorative slash -->
+          <div class="mt-6 h-1 w-full" style="background:linear-gradient(to right, #DC2626, transparent);"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════
+       KONTAKT
+  ══════════════════════════════════════════ -->
+  <section id="kontakt" class="py-24 px-4 sm:px-6" style="background:#F8FAFC;">
+    <div class="max-w-6xl mx-auto">
+
+      <!-- Header -->
+      <div class="reveal mb-16">
+        <div class="section-line"></div>
+        <h2 class="font-bold text-navy-900 mb-4" style="font-family:'Syncopate',sans-serif;font-size:clamp(1.5rem,4vw,2.5rem);color:#0F172A;letter-spacing:0.05em;">
+          KONTAKT
+        </h2>
+        <p class="text-slate-600 max-w-xl" style="line-height:1.9;">
+          Rufen Sie uns an oder schreiben Sie uns – wir melden uns schnellstmöglich.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+
+        <!-- Left: Info + Map -->
+        <div class="space-y-8">
+
+          <!-- Info cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Adresse -->
+            <div class="reveal p-6 border border-slate-200 bg-white" style="border-left:3px solid #DC2626;">
+              <div class="mb-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+              </div>
+              <p class="text-xs tracking-widest text-slate-400 uppercase mb-2">Adresse</p>
+              <p class="text-sm text-navy-900 leading-relaxed" style="color:#0F172A;">
+                KFZ Werkstatt<br>Ronellenfitsch<br>Balzfeld, BW
+              </p>
+            </div>
+
+            <!-- Öffnungszeiten -->
+            <div class="reveal reveal-delay-1 p-6 border border-slate-200 bg-white" style="border-left:3px solid #DC2626;">
+              <div class="mb-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <p class="text-xs tracking-widest text-slate-400 uppercase mb-2">Öffnungszeiten</p>
+              <p class="text-sm text-navy-900 leading-relaxed" style="color:#0F172A;">
+                Mo–Fr<br>07:30–17:00<br><span class="text-slate-400">Sa nach Vereinb.</span>
+              </p>
+            </div>
+
+            <!-- Telefon -->
+            <div class="reveal reveal-delay-2 p-6 border border-slate-200 bg-white" style="border-left:3px solid #DC2626;">
+              <div class="mb-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="#DC2626" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                </svg>
+              </div>
+              <p class="text-xs tracking-widest text-slate-400 uppercase mb-2">Kontakt</p>
+              <p class="text-sm text-navy-900 leading-relaxed" style="color:#0F172A;">
+                <a href="tel:+49000000000" class="hover:text-red-600 transition-colors duration-200 cursor-pointer">+49 (0) …</a><br>
+                <a href="mailto:info@ronellenfitsch.de" class="hover:text-red-600 transition-colors duration-200 cursor-pointer text-xs">info@ronellenfitsch.de</a>
+              </p>
+            </div>
+          </div>
+
+          <!-- Map -->
+          <div class="reveal map-frame">
+            <iframe
+              title="KFZ Werkstatt Ronellenfitsch – Standort Balzfeld"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=8.82,49.19,8.88,49.23&layer=mapnik&marker=49.21,8.85"
+              width="100%"
+              height="280"
+              loading="lazy"
+              style="border:0;display:block;"
+              aria-label="Karte: Standort Balzfeld"
+            ></iframe>
+          </div>
+        </div>
+
+        <!-- Right: Contact form -->
+        <div class="reveal reveal-delay-1 bg-navy-800 p-8 sm:p-10" style="background:#1E293B;">
+          <h3 class="text-white font-bold mb-8 tracking-widest text-sm" style="font-family:'Syncopate',sans-serif;">TERMIN ANFRAGEN</h3>
+
+          <form action="#" method="post" class="space-y-5" novalidate>
+            <div>
+              <label for="name" class="block text-xs tracking-widest text-slate-400 uppercase mb-2">Name *</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                required
+                placeholder="Ihr vollständiger Name"
+                class="form-input w-full px-4 py-3 text-sm rounded-none"
+                style="background:#0F172A;border:1px solid #334155;color:#F8FAFC;"
+              >
+            </div>
+            <div>
+              <label for="telefon" class="block text-xs tracking-widest text-slate-400 uppercase mb-2">Telefon *</label>
+              <input
+                type="tel"
+                id="telefon"
+                name="telefon"
+                required
+                placeholder="+49 …"
+                class="form-input w-full px-4 py-3 text-sm rounded-none"
+                style="background:#0F172A;border:1px solid #334155;color:#F8FAFC;"
+              >
+            </div>
+            <div>
+              <label for="fahrzeug" class="block text-xs tracking-widest text-slate-400 uppercase mb-2">Fahrzeug</label>
+              <input
+                type="text"
+                id="fahrzeug"
+                name="fahrzeug"
+                placeholder="Marke, Modell, Baujahr"
+                class="form-input w-full px-4 py-3 text-sm rounded-none"
+                style="background:#0F172A;border:1px solid #334155;color:#F8FAFC;"
+              >
+            </div>
+            <div>
+              <label for="nachricht" class="block text-xs tracking-widest text-slate-400 uppercase mb-2">Nachricht *</label>
+              <textarea
+                id="nachricht"
+                name="nachricht"
+                required
+                rows="4"
+                placeholder="Was können wir für Sie tun?"
+                class="form-input w-full px-4 py-3 text-sm rounded-none resize-none"
+                style="background:#0F172A;border:1px solid #334155;color:#F8FAFC;"
+              ></textarea>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-4 text-white text-sm tracking-widest font-bold transition-all duration-200 cursor-pointer hover:brightness-110 active:scale-[0.99]"
+              style="background:#DC2626;font-family:'Syncopate',sans-serif;"
+            >
+              ABSENDEN
+            </button>
+            <p class="text-slate-500 text-xs leading-relaxed">* Pflichtfelder. Ihre Daten werden ausschließlich zur Terminvereinbarung verwendet.</p>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════
+       FOOTER
+  ══════════════════════════════════════════ -->
+  <footer style="background:#0F172A;">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <span class="text-white font-bold tracking-widest text-sm" style="font-family:'Syncopate',sans-serif;">
+          RONELLENFITSCH
+        </span>
+        <div class="flex gap-6 text-slate-500 text-xs tracking-wider">
+          <a href="#" class="hover:text-white transition-colors duration-200 cursor-pointer">Impressum</a>
+          <a href="#" class="hover:text-white transition-colors duration-200 cursor-pointer">Datenschutz</a>
+        </div>
+        <p class="text-slate-600 text-xs">
+          &copy; <span id="year"></span> KFZ Werkstatt Ronellenfitsch, Balzfeld
+        </p>
+      </div>
+      <!-- Bottom red line -->
+      <div class="mt-8 h-px w-full" style="background:linear-gradient(to right, #DC2626, transparent 60%);"></div>
+    </div>
+  </footer>
+
+
+  <!-- ══════════════════════════════════════════
+       JAVASCRIPT
+  ══════════════════════════════════════════ -->
+  <script>
+    // ── Year ──
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // ── Hamburger ──
+    const hamburger = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const bar1 = document.getElementById('bar1');
+    const bar2 = document.getElementById('bar2');
+    const bar3 = document.getElementById('bar3');
+
+    hamburger.addEventListener('click', () => {
+      const isOpen = mobileMenu.classList.toggle('open');
+      hamburger.setAttribute('aria-expanded', isOpen);
+      bar1.style.transform = isOpen ? 'rotate(45deg) translate(5px, 6px)' : '';
+      bar2.style.opacity = isOpen ? '0' : '1';
+      bar3.style.transform = isOpen ? 'rotate(-45deg) translate(5px, -6px)' : '';
+    });
+
+    // Close menu on link click
+    document.querySelectorAll('.mobile-link').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.remove('open');
+        hamburger.setAttribute('aria-expanded', false);
+        bar1.style.transform = '';
+        bar2.style.opacity = '1';
+        bar3.style.transform = '';
+      });
+    });
+
+    // ── Scroll Reveal ──
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // ── Immediate hero reveal on load ──
+    window.addEventListener('load', () => {
+      document.querySelectorAll('#hero .reveal').forEach(el => {
+        setTimeout(() => el.classList.add('visible'), 100);
+      });
+    });
+
+    // ── Parallax on hero ──
+    const heroContent = document.querySelector('.hero-content');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (heroContent && !prefersReducedMotion) {
+      window.addEventListener('scroll', () => {
+        const scrolled = window.scrollY;
+        if (scrolled < window.innerHeight) {
+          heroContent.style.transform = `translateY(${scrolled * 0.2}px)`;
+        }
+      }, { passive: true });
+    }
+
+    // ── Form focus styles ──
+    document.querySelectorAll('.form-input').forEach(el => {
+      el.addEventListener('focus', () => { el.style.borderColor = '#DC2626'; });
+      el.addEventListener('blur',  () => { el.style.borderColor = '#334155'; });
+    });
+
+    // ══════════════════════════════════════════
+    // WEBGL SHADER BACKGROUND (hero section)
+    // Ported from ShaderBackground React component
+    // ══════════════════════════════════════════
+    (function initShaderBackground() {
+      const canvas = document.getElementById('shader-canvas');
+      if (!canvas) return;
+
+      const gl = canvas.getContext('webgl');
+      if (!gl) {
+        console.warn('WebGL not supported – falling back to CSS background.');
+        return;
+      }
+
+      // ── Vertex shader ──
+      const vsSource = `
+        attribute vec4 aVertexPosition;
+        void main() {
+          gl_Position = aVertexPosition;
+        }
+      `;
+
+      // ── Fragment shader (plasma lines) ──
+      const fsSource = `
+        precision highp float;
+        uniform vec2 iResolution;
+        uniform float iTime;
+
+        const float overallSpeed = 0.2;
+        const float gridSmoothWidth = 0.015;
+        const float axisWidth = 0.05;
+        const float majorLineWidth = 0.025;
+        const float minorLineWidth = 0.0125;
+        const float majorLineFrequency = 5.0;
+        const float minorLineFrequency = 1.0;
+        const float scale = 5.0;
+        const vec4 lineColor = vec4(0.4, 0.2, 0.8, 1.0);
+        const float minLineWidth = 0.01;
+        const float maxLineWidth = 0.2;
+        const float lineSpeed = 1.0 * overallSpeed;
+        const float lineAmplitude = 1.0;
+        const float lineFrequency = 0.2;
+        const float warpSpeed = 0.2 * overallSpeed;
+        const float warpFrequency = 0.5;
+        const float warpAmplitude = 1.0;
+        const float offsetFrequency = 0.5;
+        const float offsetSpeed = 1.33 * overallSpeed;
+        const float minOffsetSpread = 0.6;
+        const float maxOffsetSpread = 2.0;
+        const int linesPerGroup = 16;
+
+        #define drawCircle(pos, radius, coord) smoothstep(radius + gridSmoothWidth, radius, length(coord - (pos)))
+        #define drawSmoothLine(pos, halfWidth, t) smoothstep(halfWidth, 0.0, abs(pos - (t)))
+        #define drawCrispLine(pos, halfWidth, t) smoothstep(halfWidth + gridSmoothWidth, halfWidth, abs(pos - (t)))
+
+        float random(float t) {
+          return (cos(t) + cos(t * 1.3 + 1.3) + cos(t * 1.4 + 1.4)) / 3.0;
+        }
+
+        float getPlasmaY(float x, float horizontalFade, float offset) {
+          return random(x * lineFrequency + iTime * lineSpeed) * horizontalFade * lineAmplitude + offset;
+        }
+
+        void main() {
+          vec2 fragCoord = gl_FragCoord.xy;
+          vec2 uv = fragCoord.xy / iResolution.xy;
+          vec2 space = (fragCoord - iResolution.xy / 2.0) / iResolution.x * 2.0 * scale;
+
+          float horizontalFade = 1.0 - (cos(uv.x * 6.28) * 0.5 + 0.5);
+          float verticalFade   = 1.0 - (cos(uv.y * 6.28) * 0.5 + 0.5);
+
+          space.y += random(space.x * warpFrequency + iTime * warpSpeed) * warpAmplitude * (0.5 + horizontalFade);
+          space.x += random(space.y * warpFrequency + iTime * warpSpeed + 2.0) * warpAmplitude * horizontalFade;
+
+          vec4 lines = vec4(0.0);
+          vec4 bgColor1 = vec4(0.1, 0.1, 0.3, 1.0);
+          vec4 bgColor2 = vec4(0.3, 0.1, 0.5, 1.0);
+
+          for (int l = 0; l < linesPerGroup; l++) {
+            float normalizedLineIndex = float(l) / float(linesPerGroup);
+            float offsetTime     = iTime * offsetSpeed;
+            float offsetPosition = float(l) + space.x * offsetFrequency;
+            float rand      = random(offsetPosition + offsetTime) * 0.5 + 0.5;
+            float halfWidth = mix(minLineWidth, maxLineWidth, rand * horizontalFade) / 2.0;
+            float offset    = random(offsetPosition + offsetTime * (1.0 + normalizedLineIndex)) * mix(minOffsetSpread, maxOffsetSpread, horizontalFade);
+            float linePosition = getPlasmaY(space.x, horizontalFade, offset);
+            float line = drawSmoothLine(linePosition, halfWidth, space.y) / 2.0
+                       + drawCrispLine(linePosition, halfWidth * 0.15, space.y);
+
+            float circleX = mod(float(l) + iTime * lineSpeed, 25.0) - 12.0;
+            vec2  circlePosition = vec2(circleX, getPlasmaY(circleX, horizontalFade, offset));
+            float circle = drawCircle(circlePosition, 0.01, space) * 4.0;
+
+            line  = line + circle;
+            lines += line * lineColor * rand;
+          }
+
+          vec4 fragColor = mix(bgColor1, bgColor2, uv.x);
+          fragColor *= verticalFade;
+          fragColor.a = 1.0;
+          fragColor += lines;
+
+          gl_FragColor = fragColor;
+        }
+      `;
+
+      // ── Compile shader ──
+      function loadShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      // ── Link program ──
+      const vertexShader   = loadShader(gl.VERTEX_SHADER, vsSource);
+      const fragmentShader = loadShader(gl.FRAGMENT_SHADER, fsSource);
+      if (!vertexShader || !fragmentShader) return;
+
+      const program = gl.createProgram();
+      gl.attachShader(program, vertexShader);
+      gl.attachShader(program, fragmentShader);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error('Shader program link error:', gl.getProgramInfoLog(program));
+        return;
+      }
+
+      // ── Fullscreen quad ──
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+      const attribVertexPosition = gl.getAttribLocation(program, 'aVertexPosition');
+      const uniformResolution    = gl.getUniformLocation(program, 'iResolution');
+      const uniformTime          = gl.getUniformLocation(program, 'iTime');
+
+      // ── Resize canvas to match hero section ──
+      const heroSection = document.getElementById('hero');
+      function resizeCanvas() {
+        canvas.width  = heroSection.offsetWidth;
+        canvas.height = heroSection.offsetHeight;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      resizeCanvas();
+
+      // ── Render loop ──
+      const startTime = Date.now();
+      let animFrameId;
+
+      function render() {
+        const currentTime = (Date.now() - startTime) / 1000;
+
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(program);
+
+        gl.uniform2f(uniformResolution, canvas.width, canvas.height);
+        gl.uniform1f(uniformTime, currentTime);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.vertexAttribPointer(attribVertexPosition, 2, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(attribVertexPosition);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        animFrameId = requestAnimationFrame(render);
+      }
+
+      // Pause when hero scrolls out of view (performance)
+      const heroObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            if (!animFrameId) animFrameId = requestAnimationFrame(render);
+          } else {
+            cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+          }
+        });
+      }, { threshold: 0 });
+      heroObserver.observe(heroSection);
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+
+</body>
+</html>
